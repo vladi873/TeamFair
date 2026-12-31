@@ -910,37 +910,17 @@
       color: #536571 !important;
     }
 
-          #password-wrap {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-      }
+    #login hr {
+      border: 0;
+      border-top: 1px solid #edf0f2;
+      margin: 24px 0 18px;
+    }
 
-      #password-wrap input {
-        flex: 1;
-        width: 0 !important;
-        min-width: 0;
-        margin: 7px 0 !important;
-      }
+    #login p {
+      color: #788692;
+      font-size: 13px;
+    }
 
-      #password-wrap #eye {
-        flex: 0 0 44px;
-        width: 44px !important;
-        height: 44px !important;
-        min-height: 44px;
-        margin: 7px 0 !important;
-        padding: 0 !important;
-
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        font-size: 19px !important;
-        line-height: 1;
-        border-radius: 9px;
-        cursor: pointer;
-      }
     @media (max-width: 760px) {
       aside {
         margin: 10px !important;
@@ -1012,16 +992,14 @@
   <section id="login">
     <h1>Екипен принос</h1>
     <input id="email" type="email" placeholder="Имейл" />
-    <div id="password-wrap">
-
     <input id="pass" type="password" placeholder="Парола (поне 6 знака)" />
-   <button
-    type="button"
-    id="eye"
-    aria-label="Покажи паролата"
-    onclick="const p = document.getElementById('pass'); const show = p.type === 'password'; p.type = show ? 'text' : 'password'; this.textContent = show ? '🙈' : '👁'; this.setAttribute('aria-label', show ? 'Скрий паролата' : 'Покажи паролата');"
-   >👁</button>
-    </div>
+
+    <button
+      type="button"
+      id="eye"
+      aria-pressed="false"
+      onclick="const show = pass.type === 'password'; pass.type = show ? 'text' : 'password'; this.textContent = show ? '🙈 Скрий паролата' : '👁 Покажи паролата'; this.setAttribute('aria-pressed', show)"
+    >👁 Покажи паролата</button>
 
     <button class="p" id="signin">Вход</button>
     <hr />
@@ -1115,6 +1093,10 @@
       me = null,
       signingUp = false;
 
+    // Единствен източник на истина за ролята: профилът във Firebase.
+    // Името/етикетът в S.me не определя правата на потребителя.
+    const isTeacher = () => me?.role === "teacher";
+
     function showError(e) {
       document.querySelector("#authmsg").textContent = "Грешка: " + e.message;
       if (me) alert("Грешка: " + e.message);
@@ -1123,7 +1105,7 @@
     // Учениците записват само качената работа, учителят записва всичко
     function save() {
       const data =
-        me.role === "teacher"
+        isTeacher()
           ? {
               teams: S.teams,
               tasks: S.tasks,
@@ -1161,7 +1143,7 @@
       const rooms = db.collection("rooms");
 
       const query =
-        me.role === "teacher"
+        isTeacher()
           ? rooms.where("teacher", "==", me.uid)
           : rooms.where("emails", "array-contains", me.email);
 
@@ -1196,7 +1178,7 @@
       if (!value) return;
 
       try {
-        if (me.role === "teacher") {
+        if (isTeacher()) {
           const code = db.collection("rooms").doc().id.slice(0, 6).toUpperCase();
 
           await db.doc("rooms/" + code).set({
@@ -1241,7 +1223,7 @@
         ...doc.data()
       };
 
-      const teacher = me.role === "teacher";
+      const teacher = isTeacher();
       S.me = teacher ? "Учител" : me.name;
 
       roomInput.placeholder = teacher ? "Име на нова стая" : "Код на стая";
@@ -1452,7 +1434,7 @@
       );
 
       const team = S.teams[t.team];
-      const teacher = S.me === "Учител";
+      const teacher = isTeacher();
 
       if (
         teacher ||
@@ -1768,7 +1750,7 @@
       ti = 0;
 
     function render() {
-      const teacher = S.me === "Учител";
+      const teacher = isTeacher();
 
       const mine = S.teams
         .map((t, i) => i)
